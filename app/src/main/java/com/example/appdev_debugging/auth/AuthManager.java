@@ -25,8 +25,8 @@ public class AuthManager {
         String passwordError = Validator.validateLoginPassword(password);
         if (passwordError != null) return AuthResult.failure(AuthResult.Field.PASSWORD, passwordError);
 
-        User user = repository.findByEmail(email);
-        if (user == null || !PasswordHasher.verify(password.toLowerCase(Locale.ROOT), user.getSalt(), user.getPasswordHash())) {
+        User user = repository.findByEmail(normalizeEmail(email));
+        if (user == null || !PasswordHasher.verify(password, user.getSalt(), user.getPasswordHash())) {
             return AuthResult.failure(AuthResult.Field.GENERAL, INVALID_CREDENTIALS);
         }
         return AuthResult.success(user);
@@ -47,15 +47,16 @@ public class AuthManager {
         if ((error = Validator.validatePasswordConfirmation(password, confirmPassword)) != null)
             return AuthResult.failure(AuthResult.Field.CONFIRM_PASSWORD, error);
 
-        if (repository.exists(email))
+        String normalizedEmail = normalizeEmail(email);
+
+        if (repository.exists(normalizedEmail))
             return AuthResult.failure(AuthResult.Field.EMAIL, EMAIL_TAKEN);
 
         String salt = PasswordHasher.generateSalt();
         String hash = PasswordHasher.hash(password, salt);
-        User user = new User(fullName.trim(), email.trim(), hash, salt);
+        User user = new User(fullName.trim(), normalizedEmail, hash, salt);
 
         if (!repository.add(user)) {
-            // Race condition safety net: someone registered the same email in between.
             return AuthResult.failure(AuthResult.Field.EMAIL, EMAIL_TAKEN);
         }
         return AuthResult.success(user);
@@ -63,8 +64,11 @@ public class AuthManager {
 
     /** @return the user for an email (used to validate a restored session), or null. */
     public User getUser(String email) {
-        return repository.findByEmail(email);
+        if (email == null) return null;
+        return repository.findByEmail(normalizeEmail(email));
+    }
+
+    private static String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 }
-
-

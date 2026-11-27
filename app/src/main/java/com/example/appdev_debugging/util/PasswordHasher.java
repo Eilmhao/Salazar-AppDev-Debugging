@@ -26,7 +26,6 @@ public class PasswordHasher {
             byte[] hashed = digest.digest(password.getBytes(StandardCharsets.UTF_8));
             return toHex(hashed);
         } catch (NoSuchAlgorithmException e) {
-            // SHA-256 is guaranteed on every Java/Android platform.
             throw new IllegalStateException("SHA-256 not available", e);
         }
     }

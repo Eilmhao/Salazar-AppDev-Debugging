@@ -8,7 +8,7 @@ public class SessionManager {
     private static final String KEY_EMAIL = "logged_in_email";
 
     private final SharedPreferences prefs;
-    private String currentEmail; // in-memory session
+    private String currentEmail;
 
     public SessionManager(Context context) {
         this.prefs = context.getApplicationContext()
@@ -36,5 +36,6 @@ public class SessionManager {
 
     public void logout() {
         currentEmail = null;
+        prefs.edit().remove(KEY_EMAIL).apply();
     }
 }
